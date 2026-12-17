@@ -1,0 +1,276 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pasar Ikan Online</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f5f8f7;color:#18323b}
+header{background:#087e80;color:white;padding:18px 6%;display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap}
+header h2{margin:0}
+.search{display:flex;gap:5px}
+input,select,textarea{padding:11px;border:1px solid #ddd;border-radius:7px}
+button{cursor:pointer;border:0;border-radius:7px;padding:11px 15px;background:#087e80;color:white;font-weight:bold}
+.hero{background:#dff3ec;padding:55px 7%;text-align:center}
+.hero h1{font-size:38px;color:#075c60;margin:0 0 15px}
+.hero p{color:#506b68}
+section{padding:30px 6%}
+h2{color:#075c60}
+.categories{display:flex;gap:10px;flex-wrap:wrap}
+.categories button{background:white;color:#087e80;border:1px solid #087e80}
+.categories button.active{background:#087e80;color:white}
+.products{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:18px}
+.card{background:white;border-radius:12px;overflow:hidden;box-shadow:0 3px 12px #0001}
+.photo{height:145px;background:#dff3ec;display:grid;place-items:center;font-size:65px}
+.detail{padding:15px}
+.detail h3{margin:5px 0;color:#173b42}
+.price{font-size:18px;font-weight:bold;color:#087e80}
+.detail p{font-size:13px;color:#718187}
+.add{width:100%;margin-top:10px}
+.cart-box{background:white;padding:20px;border-radius:12px}
+.cart-item{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #eee;padding:12px 0;gap:10px}
+.qty{display:flex;align-items:center;gap:8px}
+.qty button{padding:5px 10px}
+.checkout{margin-top:15px;width:100%}
+form label{display:block;margin-top:12px;font-weight:bold;font-size:14px}
+form input,form textarea{width:100%;margin-top:5px}
+footer{background:#102d3a;color:white;text-align:center;padding:25px}
+.modal{display:none;position:fixed;inset:0;background:#0008;z-index:5;overflow:auto;padding:20px}
+.modal-content{background:white;max-width:480px;margin:30px auto;padding:24px;border-radius:12px}
+.close{float:right;background:#ddd;color:#333}
+.notice{background:#e5f5ed;padding:15px;border-radius:8px;margin-top:15px;line-height:1.6}
+@media(max-width:600px){.hero h1{font-size:29px}header{justify-content:center}.search{width:100%}.search input{flex:1;min-width:0}}
+</style>
+</head>
+<body>
+
+<header>
+  <h2>🐟 Pasar Ikan</h2>
+  <div class="search">
+    <input id="search" placeholder="Cari ikan..." oninput="renderProducts()">
+    <button onclick="renderProducts()">Cari</button>
+  </div>
+  <button onclick="showCart()">🛒 Keranjang (<span id="count">0</span>)</button>
+</header>
+
+<div class="hero">
+  <h1>Selamat Datang di Pasar Ikan Online</h1>
+  <p>Temukan berbagai ikan segar berkualitas dengan harga terbaik.</p>
+  <button onclick="document.getElementById('produk').scrollIntoView()">Mulai Belanja</button>
+</div>
+
+<section>
+  <h2>Kategori Produk</h2>
+  <div class="categories">
+    <button class="active" onclick="setCategory('Semua',this)">Semua</button>
+    <button onclick="setCategory('Air Tawar',this)">Air Tawar</button>
+    <button onclick="setCategory('Air Payau',this)">Air Payau</button>
+    <button onclick="setCategory('Air Laut',this)">Air Laut</button>
+    <button onclick="setCategory('Olahan',this)">Olahan Ikan</button>
+  </div>
+</section>
+
+<section id="produk">
+  <h2>Daftar Produk Ikan</h2>
+  <div class="products" id="productList"></div>
+  <p id="empty" style="display:none;text-align:center">Produk tidak ditemukan.</p>
+</section>
+
+<section id="keranjang" style="display:none">
+  <div class="cart-box">
+    <h2>Keranjang Belanja</h2>
+    <div id="cartList"></div>
+    <h3>Total: <span id="total">Rp0</span></h3>
+    <button class="checkout" onclick="openCheckout()">Lanjut Checkout</button>
+    <button style="background:#718187;margin-top:10px" onclick="closeCart()">Tutup Keranjang</button>
+  </div>
+</section>
+
+<div class="modal" id="checkoutModal">
+  <div class="modal-content">
+    <button class="close" onclick="closeCheckout()">Tutup</button>
+    <h2>Checkout Pesanan</h2>
+    <form id="checkoutForm">
+      <label>Nama Pembeli</label>
+      <input id="nama" required placeholder="Masukkan nama">
+      <label>Nomor Telepon</label>
+      <input id="telepon" required placeholder="Nomor telepon">
+      <label>Alamat Pengiriman</label>
+      <textarea id="alamat" required rows="3" placeholder="Alamat lengkap"></textarea>
+      <label>Catatan</label>
+      <textarea id="catatan" rows="2" placeholder="Catatan tambahan"></textarea>
+      <button type="submit" style="width:100%;margin-top:15px">Buat Pesanan</button>
+    </form>
+    <div id="hasilPesanan"></div>
+  </div>
+</div>
+
+<footer>
+  <h3>🐟 Pasar Ikan Online</h3>
+  <p>Marketplace penjualan ikan segar dan hasil perikanan.</p>
+  <p>© 2026 Pasar Ikan Online</p>
+</footer>
+
+<script>
+const products=[
+{id:1,name:"Ikan Lele",category:"Air Tawar",price:22000,emoji:"🐟",unit:"kg",seller:"Kolam Berkah"},
+{id:2,name:"Ikan Nila",category:"Air Tawar",price:32000,emoji:"🐠",unit:"kg",seller:"Mina Jaya"},
+{id:3,name:"Ikan Bandeng",category:"Air Payau",price:28000,emoji:"🐟",unit:"kg",seller:"Tambak Sejahtera"},
+{id:4,name:"Ikan Gurame",category:"Air Tawar",price:48000,emoji:"🐡",unit:"kg",seller:"Budidaya Tirta"},
+{id:5,name:"Ikan Kerapu",category:"Air Laut",price:95000,emoji:"🐠",unit:"kg",seller:"Laut Nusantara"},
+{id:6,name:"Udang Vaname",category:"Air Payau",price:68000,emoji:"🦐",unit:"kg",seller:"Tambak Makmur"},
+{id:7,name:"Ikan Kakap",category:"Air Laut",price:72000,emoji:"🐟",unit:"kg",seller:"Hasil Laut"},
+{id:8,name:"Fillet Ikan",category:"Olahan",price:45000,emoji:"🍥",unit:"pack",seller:"Dapur Ikan"}
+];
+
+let cart={};
+let category="Semua";
+
+function rupiah(n){
+ return new Intl.NumberFormat("id-ID",{
+ style:"currency",currency:"IDR",maximumFractionDigits:0
+ }).format(n);
+}
+
+function renderProducts(){
+ const q=document.getElementById("search").value.toLowerCase();
+ const list=products.filter(p=>
+ (category==="Semua"||p.category===category)&&
+ p.name.toLowerCase().includes(q)
+ );
+
+ document.getElementById("empty").style.display=list.length?"none":"block";
+
+ document.getElementById("productList").innerHTML=list.map(p=>`
+ <div class="card">
+   <div class="photo">${p.emoji}</div>
+   <div class="detail">
+     <small>${p.category}</small>
+     <h3>${p.name}</h3>
+     <p>Penjual: ${p.seller}</p>
+     <div class="price">${rupiah(p.price)} / ${p.unit}</div>
+     <button class="add" onclick="addCart(${p.id})">+ Tambah Keranjang</button>
+   </div>
+ </div>
+ `).join("");
+}
+
+function setCategory(cat,btn){
+ category=cat;
+ document.querySelectorAll(".categories button").forEach(b=>b.classList.remove("active"));
+ btn.classList.add("active");
+ renderProducts();
+}
+
+function addCart(id){
+ cart[id]=(cart[id]||0)+1;
+ renderCart();
+ alert("Produk berhasil ditambahkan!");
+}
+
+function renderCart(){
+ let total=0;
+ let count=0;
+ let html="";
+
+ Object.keys(cart).forEach(id=>{
+  const p=products.find(x=>x.id==id);
+  const qty=cart[id];
+  total+=p.price*qty;
+  count+=qty;
+
+  html+=`
+  <div class="cart-item">
+   <div>
+    <b>${p.name}</b><br>
+    <small>${rupiah(p.price)} / ${p.unit}</small>
+   </div>
+   <div class="qty">
+    <button onclick="changeQty(${id},-1)">−</button>
+    ${qty}
+    <button onclick="changeQty(${id},1)">+</button>
+   </div>
+   <b>${rupiah(p.price*qty)}</b>
+  </div>`;
+ });
+
+ document.getElementById("cartList").innerHTML=html||"Keranjang masih kosong.";
+ document.getElementById("total").textContent=rupiah(total);
+ document.getElementById("count").textContent=count;
+}
+
+function changeQty(id,delta){
+ cart[id]=(cart[id]||0)+delta;
+ if(cart[id]<=0)delete cart[id];
+ renderCart();
+}
+
+function showCart(){
+ document.getElementById("keranjang").style.display="block";
+ document.getElementById("keranjang").scrollIntoView({behavior:"smooth"});
+}
+
+function closeCart(){
+ document.getElementById("keranjang").style.display="none";
+}
+
+function openCheckout(){
+ if(Object.keys(cart).length===0){
+ alert("Keranjang masih kosong!");
+ return;
+ }
+ document.getElementById("hasilPesanan").innerHTML="";
+ document.getElementById("checkoutModal").style.display="block";
+}
+
+function closeCheckout(){
+ document.getElementById("checkoutModal").style.display="none";
+}
+
+document.getElementById("checkoutForm").addEventListener("submit",function(e){
+ e.preventDefault();
+
+ let total=0;
+ let items="";
+
+ Object.keys(cart).forEach(id=>{
+  const p=products.find(x=>x.id==id);
+  const qty=cart[id];
+  total+=p.price*qty;
+  items+=`${p.name} - ${qty} ${p.unit} - ${rupiah(p.price*qty)}<br>`;
+ });
+
+ const nama=document.getElementById("nama").value;
+ const telepon=document.getElementById("telepon").value;
+ const alamat=document.getElementById("alamat").value;
+ const catatan=document.getElementById("catatan").value;
+
+ const kode="PI-"+Date.now().toString().slice(-8);
+
+ document.getElementById("hasilPesanan").innerHTML=`
+ <div class="notice">
+ <h3>Pesanan berhasil dibuat!</h3>
+ <b>Kode Pesanan:</b> ${kode}<br>
+ <b>Nama:</b> ${nama}<br>
+ <b>Telepon:</b> ${telepon}<br>
+ <b>Alamat:</b> ${alamat}<br><br>
+ <b>Rincian Pesanan:</b><br>
+ ${items}
+ <b>Total: ${rupiah(total)}</b><br>
+ <b>Catatan:</b> ${catatan||"-"}<br><br>
+ <small>Pesanan ini hanya tercatat di tampilan browser. Belum tersimpan di database atau terkirim ke penjual.</small>
+ </div>`;
+
+ cart={};
+ renderCart();
+ document.getElementById("checkoutForm").reset();
+});
+
+renderProducts();
+renderCart();
+</script>
+
+</body>
+</html>
